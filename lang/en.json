@@ -1,0 +1,36 @@
+{
+  "TLE": {
+    "AddCharacters": "Add Characters",
+    "AddHint": "Add characters to the encounter without placing tokens",
+    "SetupTitle": "Set Up Encounter",
+    "SetupNote": "Theater of mind: no scene or tokens needed. Pick who's in the fight. A count above 1 makes numbered copies so each extra tracks its own health.",
+    "Search": "Search characters…",
+    "PlayerCharacters": "Player Characters",
+    "NoFolder": "No Folder",
+    "AlreadyIn": "already in",
+    "HowMany": "How many",
+    "RollNPC": "Roll initiative for everyone without a player",
+    "AddToEncounter": "Add to Encounter",
+    "Added": "Encounter: {count} added. Owners can pick targets with the crosshairs in the Combat Tracker.",
+    "GMOnly": "Only the GM can set up an encounter.",
+    "EncounterOver": "Encounter over",
+    "DeleteExtras": "Delete the {count} extra(s) made for this fight?",
+    "PickTarget": "Pick target",
+    "PickTargetFor": "Target for {name}",
+    "SetTarget": "Set Target",
+    "NoTarget": "— No target —",
+    "NoOneElse": "No one else is in the encounter yet.",
+    "Down": "down",
+    "Settings": {
+      "ExtrasFolder": "Extras folder",
+      "ExtrasFolderHint": "Actors folder for the numbered copies made by Add Characters.",
+      "Cleanup": "When an encounter ends",
+      "CleanupHint": "What to do with the extras made for it.",
+      "CleanupAsk": "Ask before deleting extras",
+      "CleanupAlways": "Delete extras",
+      "CleanupNever": "Keep extras",
+      "ShowTargets": "Show targets in the Combat Tracker",
+      "ShowTargetsHint": "Show each combatant's picked target under its name, with a crosshairs button for its owner."
+    }
+  }
+}
