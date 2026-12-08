@@ -93,7 +93,10 @@ async function pickTargetDialog(combatant) {
 // ---------------------------------------------------------------------------
 // Combat Tracker
 
-Hooks.on('renderCombatTracker', (app, html) => {
+// Registered at setup so a system's own tracker hooks (added during init) run first
+Hooks.once('setup', () => Hooks.on('renderCombatTracker', renderTracker));
+
+function renderTracker(app, html) {
   const root = html instanceof HTMLElement ? html : html?.[0];
   if (!root) return;
 
@@ -132,7 +135,7 @@ Hooks.on('renderCombatTracker', (app, html) => {
     const effects = controls.querySelector('.token-effects');
     if (effects) effects.before(btn); else controls.append(btn);
   }
-});
+}
 
 // Forget targets that pointed at a removed combatant
 Hooks.on('deleteCombatant', async combatant => {
@@ -146,7 +149,9 @@ Hooks.on('deleteCombat', async combat => {
   if (game.users.activeGM?.id !== game.user.id) return;
   const mode = game.settings.get(ID, 'cleanup');
   if (mode === 'never') return;
-  const extras = combat.combatants.map(c => c.actor).filter(a => isExtra(a) && a.id
+  // Extras still in the fight, plus ones made for it and removed from the tracker since
+  const madeHere = game.actors.filter(a => a.getFlag(ID, 'combat') === combat.id);
+  const extras = [...combat.combatants.map(c => c.actor), ...madeHere].filter(a => isExtra(a) && a.id
     && !game.combats.some(other => other.id !== combat.id && other.combatants.some(c => c.actorId === a.id)));
   const unique = [...new Map(extras.map(a => [a.id, a])).values()];
   if (!unique.length) return;
@@ -163,8 +168,11 @@ Hooks.on('deleteCombat', async combat => {
 
 async function openSetup() {
   if (!game.user.isGM) return ui.notifications.warn(t('GMOnly'));
-  const inCombat = new Set(game.combat?.combatants.map(c => c.actorId) ?? []);
-  const actors = game.actors.filter(a => !isExtra(a) && a.visible).sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
+  // Add to the encounter the tracker is showing; game.combat can be another active one
+  const existing = ui.combat?.viewed ?? game.combat ?? null;
+  const inCombat = new Set(existing?.combatants.map(c => c.actorId) ?? []);
+  const extrasFolder = game.settings.get(ID, 'extrasFolder') || 'Encounter Extras';
+  const actors = game.actors.filter(a => !isExtra(a) && a.visible && a.folder?.name !== extrasFolder).sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
   const pcs = actors.filter(a => a.hasPlayerOwner);
   const groups = new Map();
   for (const a of actors) {
@@ -225,13 +233,13 @@ async function openSetup() {
   const chosen = actors.filter(a => picked[`pick.${a.id}`]);
   if (!chosen.length) return;
 
-  let combat = game.combat;
+  let combat = existing?.id && game.combats.has(existing.id) ? existing : null;
   if (!combat) {
     combat = await getDocumentClass('Combat').create({ scene: null, active: true });
     await combat.activate?.();
   }
 
-  const folderName = game.settings.get(ID, 'extrasFolder') || 'Encounter Extras';
+  const folderName = extrasFolder;
   const combatantData = [];
   let folder = null;
   for (const actor of chosen) {
@@ -248,7 +256,7 @@ async function openSetup() {
     delete base._id;
     delete base.sort;
     const copies = names.map(name => foundry.utils.mergeObject(foundry.utils.deepClone(base), {
-      name, folder: folder.id, [`flags.${ID}.extra`]: true, [`flags.${ID}.source`]: actor.uuid,
+      name, folder: folder.id, [`flags.${ID}.extra`]: true, [`flags.${ID}.source`]: actor.uuid, [`flags.${ID}.combat`]: combat.id,
       'prototypeToken.name': name,
     }));
     const made = await Actor.createDocuments(copies);
